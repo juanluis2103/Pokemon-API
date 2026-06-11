@@ -1,28 +1,27 @@
 import React from 'react'
 import { PokeCard } from './PokeCard'
-import '../cssExtras/extras.css'
 
-export const ContenedorCards = ({results,filtro}) => {
+export const ContenedorCards = ({ results, favoritos, onToggleFavorito, onAbrir }) => {
+  if (!results.length) {
+    return (
+      <p className="sin-resultados">
+        No se encontró ningún pokémon con esos filtros 😢
+      </p>
+    )
+  }
+
   return (
-    <div>
-
-        <ul className='cards'>
-            {       
-                results.filter((poke)=>{
-                    return filtro.toLowerCase()===''
-                    ?poke
-                    :poke.name.toLowerCase().includes(filtro);
-
-                }).map( p=>(
-                    <li className='card-item' key={p.name}>
-                        <PokeCard url={p.url}></PokeCard>
-                    </li>
-                ))   
-            }
-
-        </ul>
-    </div>
-    
-    
+    <ul className="grid-cards">
+      {results.map((p, i) => (
+        <li key={p.name} style={{ '--i': i % 24 }}>
+          <PokeCard
+            url={p.url}
+            esFavorito={favoritos.includes(p.name)}
+            onToggleFavorito={onToggleFavorito}
+            onAbrir={onAbrir}
+          />
+        </li>
+      ))}
+    </ul>
   )
 }

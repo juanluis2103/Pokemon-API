@@ -1,137 +1,98 @@
-import React, { useState } from 'react'
-import { UseFetch } from './UseFetch'
+import React, { useRef } from 'react'
+import { useFetch } from './UseFetch'
+import { colorDeTipo, nombreDeTipo } from './tipos'
 
-export const PokeCard = ({url}) => {
+const MAX_TILT = 14 // grados máximos de inclinación 3D
 
-    const estado= UseFetch(url)
-    const {cargando,data}=estado
+export const PokeCard = ({ url, esFavorito, onToggleFavorito, onAbrir }) => {
+    const { cargando, data, error } = useFetch(url)
+    const cardRef = useRef(null)
 
-  return (
-    <div>
-        {  
-            cargando?
-            <div className="alert alert-dismissible alert-warning">
-                <h4 className="alert-heading">Cargando</h4>
-                <p className="mb-0">Porfavor espera...</p>
+    // Tilt 3D: la card se inclina siguiendo el mouse
+    const handleMouseMove = (e) => {
+        const card = cardRef.current
+        if (!card) return
+        const rect = card.getBoundingClientRect()
+        const x = (e.clientX - rect.left) / rect.width - 0.5
+        const y = (e.clientY - rect.top) / rect.height - 0.5
+        card.style.setProperty('--rx', `${(-y * MAX_TILT).toFixed(2)}deg`)
+        card.style.setProperty('--ry', `${(x * MAX_TILT).toFixed(2)}deg`)
+        card.style.setProperty('--gx', `${((x + 0.5) * 100).toFixed(1)}%`)
+        card.style.setProperty('--gy', `${((y + 0.5) * 100).toFixed(1)}%`)
+    }
+
+    const handleMouseLeave = () => {
+        const card = cardRef.current
+        if (!card) return
+        card.style.setProperty('--rx', '0deg')
+        card.style.setProperty('--ry', '0deg')
+    }
+
+    if (cargando) {
+        return (
+            <div className="skeleton-card">
+                <div className="sk sk-img"></div>
+                <div className="sk sk-linea"></div>
+                <div className="sk sk-linea corta"></div>
             </div>
-            : 
-                <div  className=" card text-white bg-dark mb-3 d-flex">
-                    <span class=" badge rounded-pill bg-warning">Id: {data.id}</span>
+        )
+    }
 
-                    <div className='container d-flex gap-1'>
+    if (error || !data) return null
 
-                    {
+    const imagen =
+        data.sprites?.other?.['official-artwork']?.front_default ||
+        data.sprites?.other?.home?.front_default ||
+        data.sprites?.front_default
 
-                        data.types.map(a=>{
+    const colorPrincipal = colorDeTipo(data.types[0]?.type.name)
 
-
-                    switch (a.type.name) {
-                        case "flying":
-                            //Declaraciones ejecutadas cuando el resultado de expresión coincide con el valor1
-                            return(<span class="badge rounded-pill bg-light text-capitalize">{a.type.name}</span>      )
-                        case "fire":
-                            return( <span class="badge rounded-pill bg-danger text-capitalize">{a.type.name}</span> )
-                            //Declaraciones ejecutadas cuando el resultado de expresión coincide con el valor2 
-                        case "grass":
-                            //Declaraciones ejecutadas cuando el resultado de expresión coincide con valorN
-                          return( <span class="badge rounded-pill bg-success text-capitalize">{a.type.name}</span>)
-                        case "ice":
-                                //Declaraciones ejecutadas cuando el resultado de expresión coincide con valorN
-                            return(<span class="badge rounded-pill bg-info text-capitalize" >{a.type.name}</span>)
-                        case "water":
-                                //Declaraciones ejecutadas cuando el resultado de expresión coincide con valorN
-                            return(<span class="badge rounded-pill bg-info text-capitalize">{a.type.name}</span>)
-                        case "bug":
-                                //Declaraciones ejecutadas cuando el resultado de expresión coincide con valorN
-                            return( <span class="badge rounded-pill bg-success text-capitalize">{a.type.name}</span>)
-                        case "normal":
-                                //Declaraciones ejecutadas cuando el resultado de expresión coincide con valorN
-                            return(   <span class="badge rounded-pill bg-dark">{a.type.name}</span>)
-
-                        case "electric":
-                                //Declaraciones ejecutadas cuando el resultado de expresión coincide con valorN
-                            return(   <span class="badge rounded-pill bg-warning">{a.type.name}</span>)
-
-                        case "ground":
-                         //Declaraciones ejecutadas cuando el resultado de expresión coincide con valorN
-                            return(   <span class="badge rounded-pill bg-warning">{a.type.name}</span>)
-                        case "fairy":
-                                //Declaraciones ejecutadas cuando el resultado de expresión coincide con valorN
-                            return(   <span class="badge rounded-pill bg-secondary">{a.type.name}</span>)
-                        case "psychic":
-                                //Declaraciones ejecutadas cuando el resultado de expresión coincide con valorN
-                            return(   <span class="badge rounded-pill bg-secondary">{a.type.name}</span>)
-
-
-                          
-                        default:
-                            //Declaraciones ejecutadas cuando ninguno de los valores coincide con el valor de la expresión
-                            return(<span class="badge rounded-pill bg-primary text-capitalize">{a.type.name}</span> )
-                         }
-                    //<span class="badge rounded-pill bg-primary">{a.type.name}</span>   
-                      
-                        }
-                    )
-        }
-                    </div>
-                    
-
-                    
-                    <img className="img-fluid w-75 align-self-center" src={data.sprites.other.home.front_default} alt="imgPokemon"/>
-                    
-
-                    <span className="badge bg-secondary fs-5 text-capitalize">{data.forms[0].name}</span>
-
-                    <div class="accordion accordion-flush" id="accordionFlushExample">
-                        <div class="accordion-item">
-                            <h2 class="accordion-header" id="flush-headingOne">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapseOne" aria-expanded="false" aria-controls="flush-collapseOne">
-                                Habilidades
-                            </button>
-                            </h2>
-                            <div id="flush-collapseOne" class="accordion-collapse collapse" aria-labelledby="flush-headingOne" data-bs-parent="#accordionFlushExample">
-                                <div class="accordion-body">
-                                    
-                                    {
-                                        data.abilities.map( a=>(
-
-                                            <li className='card-item text-capitalize' key={a.name}>
-                                                {a.ability.name}
-                                            </li>
-                                            
-                                        ))   
-                                          
-                                    }
-                                
-                                </div>
-                            </div>
-                        </div>
-                        <div class="accordion-item">
-                            <h2 class="accordion-header" id="flush-headingTwo">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#flush-collapseTwo" aria-expanded="false" aria-controls="flush-collapseTwo">
-                                Más
-                            </button>
-                            </h2>
-                            <div id="flush-collapseTwo" class="accordion-collapse collapse" aria-labelledby="flush-headingTwo" data-bs-parent="#accordionFlushExample">
-                                <div class="accordion-body">
-                                    <p>Estatura: {data.height}</p>
-                                    <p>Peso: {data.weight}</p>
-                                    
-                                    
-                                </div>
-                            </div>
-                        </div>
-                        
-                    </div>
-
-
-
-
-
-
-
+    return (
+        <div className="escena">
+            <div
+                ref={cardRef}
+                className="poke-card"
+                style={{ '--c1': colorPrincipal }}
+                onMouseMove={handleMouseMove}
+                onMouseLeave={handleMouseLeave}
+                onClick={() => onAbrir(data)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => e.key === 'Enter' && onAbrir(data)}
+            >
+                <div className="fila-top">
+                    <span className="poke-id">#{String(data.id).padStart(3, '0')}</span>
+                    <button
+                        className={`btn-fav ${esFavorito ? 'activo' : ''}`}
+                        onClick={(e) => {
+                            e.stopPropagation()
+                            onToggleFavorito(data.name)
+                        }}
+                        aria-label={esFavorito ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+                        title="Favorito"
+                    >
+                        ⭐
+                    </button>
                 </div>
-        }
-    </div>
-  )
+
+                <div className="poke-img-wrap">
+                    <img className="poke-img" src={imagen} alt={data.name} loading="lazy" />
+                </div>
+
+                <h3 className="poke-nombre">{data.name.replace(/-/g, ' ')}</h3>
+
+                <div className="poke-tipos">
+                    {data.types.map((t) => (
+                        <span
+                            key={t.type.name}
+                            className="badge-tipo"
+                            style={{ '--tipo-color': colorDeTipo(t.type.name) }}
+                        >
+                            {nombreDeTipo(t.type.name)}
+                        </span>
+                    ))}
+                </div>
+            </div>
+        </div>
+    )
 }
